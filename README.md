@@ -1,6 +1,22 @@
 # 应用台 · macOS App Launcher
 
+[English](README.en.md)
+
 应用台是用 SwiftUI 和 AppKit 开发的原生 macOS 应用启动器。它为 macOS Tahoe 提供熟悉的分页图标网格，并加入可缩放的多格文件夹、应用直达和拼音搜索。
+
+## 下载与安装
+
+[下载 macOS 安装包（DMG）](https://github.com/baoyulong/macos-app-launcher/releases/latest/download/YingYongTai-macOS.dmg) · [版本说明](https://github.com/baoyulong/macos-app-launcher/releases/latest)
+
+通用安装包支持 Apple Silicon 和 Intel Mac，要求 macOS 14 或更高版本。
+
+1. 打开下载的 `YingYongTai-macOS.dmg`。
+2. 把「应用台」拖到安装盘里的「Applications」文件夹图标。
+3. 从「应用程序」打开「应用台」。
+
+此构建使用 ad hoc 签名，未经过 Apple 公证。如果 macOS 拦截首次启动，尝试打开后前往「系统设置」→「隐私与安全性」，对「应用台」选择「仍要打开」。[Apple 官方说明](https://support.apple.com/en-us/102445)
+
+## 界面预览
 
 ![应用台首页，展示分页应用网格和三种多格文件夹](docs/screenshots/launcher.png)
 
@@ -49,7 +65,9 @@ swift build
 | `Sources/LauncherCore` | 布局、占位、分组和搜索逻辑。 |
 | `Sources/LauncherApp` | SwiftUI 界面、AppKit 窗口、输入和本地应用索引。 |
 | `Tests/LayoutChecks.swift` | 布局、分组、缩放和搜索的回归检查。 |
-| `Scripts` | 构建应用包和运行检查的脚本。 |
+| `Scripts` | 构建应用、制作安装盘和运行检查的脚本。 |
+
+运行 `./Scripts/build-dmg.sh` 可以生成 `build/YingYongTai-macOS.dmg`。
 
 ## 本地数据
 
