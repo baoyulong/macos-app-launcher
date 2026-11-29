@@ -1,4 +1,6 @@
+import CoreGraphics
 import Foundation
+import LauncherCore
 
 @main
 struct LayoutChecks {
@@ -144,7 +146,35 @@ struct LayoutChecks {
         try require(terms.rank(for: SearchTerms.normalize("system se")) == 1, "English prefix")
         try require(terms.rank(for: SearchTerms.normalize("xi tong she zhi")) == 2, "Pinyin search")
         try require(terms.rank(for: SearchTerms.normalize("xtsz")) == 2, "Pinyin initials")
-        print("Layout and search checks passed.")
+        try checkListCapacity()
+        print("Layout, folder metrics, and search checks passed.")
+    }
+
+    private static func checkListCapacity() throws {
+        var folder = AppFolder(title: "创作", size: .square, members: ["preview"], presentation: .list)
+        let roomyFrame = CGRect(x: 10, y: 20, width: 500, height: 570)
+        let roomy = FolderMetrics.inline(in: roomyFrame, folder: folder)
+        try require(roomy.columns == 1 && roomy.capacity == 13, "A tall 2×2 list fills the available height")
+        try require(roomy.member(12).maxY <= roomy.body.maxY + 0.001, "The last visible row stays inside the folder")
+
+        let shortFrame = CGRect(x: 10, y: 20, width: 500, height: 220)
+        let short = FolderMetrics.inline(in: shortFrame, folder: folder)
+        try require(short.capacity == 4, "A shorter list has fewer rows at the same width")
+        let compact = FolderMetrics.inline(in: CGRect(x: 0, y: 0, width: 100, height: 64), folder: folder)
+        try require(compact.capacity == 1 && compact.member(0).maxY <= compact.body.maxY,
+                    "A compact list still fits one row")
+        folder.presentation = .icons
+        try require(FolderMetrics.inline(in: roomyFrame, folder: folder).capacity == 4, "A 2×2 icon folder keeps its four slots")
+
+        let desktop = CanvasMetrics(size: CGSize(width: 2560, height: 1440))
+        let expanded = FolderMetrics.expanded(in: desktop, count: 50, presentation: .list)
+        try require(expanded.capacity == 30 && expanded.member(29).maxY <= expanded.body.maxY + 0.001,
+                    "An expanded list uses the screen height and keeps its last row visible")
+        let few = FolderMetrics.expanded(in: desktop, count: 3, presentation: .list)
+        try require(few.capacity == 3 && few.frame.height < expanded.frame.height, "A small folder opens in a compact panel")
+        let smallDisplay = CanvasMetrics(size: CGSize(width: 800, height: 480))
+        try require(FolderMetrics.expanded(in: smallDisplay, count: 50, presentation: .list).capacity == 6,
+                    "An expanded list fits fewer rows on a shorter display")
     }
 
     private static func require(_ condition: @autoclosure () throws -> Bool, _ message: String) throws {

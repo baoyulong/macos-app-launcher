@@ -88,6 +88,7 @@ struct CanvasMetrics: Equatable {
 
 struct FolderMetrics {
     static let inlineListRowHeight: CGFloat = 39
+    private static let expandedListRowHeight: CGFloat = 41
 
     let frame: CGRect
     let columns: Int
@@ -113,6 +114,8 @@ struct FolderMetrics {
     var capacity: Int { columns * rows }
     var vertical: Bool { presentation == .list }
     var pageExtent: CGFloat { (vertical ? body.height : body.width) + 8 }
+    private var listRowHeight: CGFloat { expanded ? Self.expandedListRowHeight : Self.inlineListRowHeight }
+    private var listRowsThatFit: Int { max(1, Int(body.height / listRowHeight)) }
 
     func atOrigin() -> Self {
         FolderMetrics(frame: CGRect(origin: .zero, size: frame.size), columns: columns,
@@ -134,23 +137,30 @@ struct FolderMetrics {
 
     static func inline(in frame: CGRect, folder: AppFolder) -> FolderMetrics {
         let span = folder.size.grid
-        var metrics = FolderMetrics(frame: frame, columns: span.columns, rows: span.rows, expanded: false,
-                                   presentation: folder.presentation)
-        if metrics.vertical {
-            let rows = min(span.rows * 3, max(1, Int(metrics.body.height / inlineListRowHeight)))
-            metrics = FolderMetrics(frame: frame, columns: 1, rows: rows, expanded: false, presentation: .list)
-        }
-        return metrics
+        let metrics = FolderMetrics(frame: frame, columns: span.columns, rows: span.rows, expanded: false,
+                                    presentation: folder.presentation)
+        guard metrics.vertical else { return metrics }
+        return FolderMetrics(frame: frame, columns: 1, rows: metrics.listRowsThatFit, expanded: false, presentation: .list)
     }
 
     static func expanded(in canvas: CanvasMetrics, count: Int, presentation: FolderPresentation = .icons) -> FolderMetrics {
         let list = presentation == .list
         let columns = list ? 1 : min(4, max(1, count))
         let maximumHeight = max(210, canvas.size.height - 95)
-        let maximumRows = list ? min(8, max(1, Int((maximumHeight - 112) / 41))) : 3
-        let rows = min(maximumRows, max(1, (count + columns - 1) / columns))
         let width = min(list ? 488 : 715, max(240, canvas.size.width - 70), list ? 488 : CGFloat(columns) * 153 + 60)
-        let height = min(maximumHeight, list ? CGFloat(rows) * 41 + 112 : CGFloat(rows) * 114 + 100)
+        let rows: Int
+        let height: CGFloat
+        if list {
+            let available = CGSize(width: width, height: maximumHeight)
+            let panel = FolderMetrics(frame: CGRect(origin: .zero, size: available), columns: 1, rows: 1,
+                                      expanded: true, presentation: .list)
+            rows = min(panel.listRowsThatFit, max(1, count))
+            let chromeHeight = maximumHeight - panel.body.height
+            height = min(maximumHeight, chromeHeight + CGFloat(rows) * panel.listRowHeight)
+        } else {
+            rows = min(3, max(1, (count + columns - 1) / columns))
+            height = min(maximumHeight, CGFloat(rows) * 114 + 100)
+        }
         let frame = CGRect(x: (canvas.size.width - width) / 2, y: (canvas.size.height - height) / 2,
                            width: width, height: height)
         return FolderMetrics(frame: frame, columns: columns, rows: rows, expanded: true, presentation: presentation)
